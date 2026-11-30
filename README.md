@@ -73,3 +73,9 @@ The nightly job (and the Deploy-site-only workflow) writes one small file, `data
 
 ## Access code for Import / Export
 **Import**, **Export Excel** and **Export CSV** ask for a user and that user's access code (the same code used for texting; `sms.js?action=verify` checks it, with the same lock after repeated wrong codes). The code is never stored.
+
+## Inbox (replies to Twilio texts)
+Button **Inbox**: pick the user, type their access code, and see every conversation (unread ones marked), read it and answer from the number the person texted. Texts sent from the site with Twilio also show up in the conversation.
+Setup: in Twilio, open each number (Phone Numbers → Active numbers) → Messaging → "A message comes in" → Webhook, HTTP POST → `https://YOUR-SITE/.netlify/functions/twin`.
+(If the number uses a Messaging Service, set the same URL under the service's Integration → "Send a webhook".) Twilio's signature is checked on every call (`TWILIO_AUTH_TOKEN`), and the site's login does not apply to that one address.
+A reply of STOP/UNSUBSCRIBE/CANCEL/END/QUIT puts the number on the do-not-text list and disables replying. Replies are matched to the user who owns the number (`TWILIO_FROM`, `TWILIO_FROM_<NAME>`). RingCentral replies stay in the RingCentral app.

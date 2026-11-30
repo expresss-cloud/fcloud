@@ -4,6 +4,7 @@ const crypto = require("crypto");
 const { open } = require("./lib/blobs");
 const { accounts, sendSms } = require("./lib/rc");
 const { twSend } = require("./lib/tw");
+const { addMsg } = require("./lib/inbox");
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const DAY = 86400000;
@@ -48,6 +49,7 @@ async function run(ev) {
     if (rec.s === "failed" && /21610|unsubscribed|opted out/i.test(rec.e)) {           // the person replied STOP: never text them again
       try { const dnc = (await st.get("dnc", { type: "json" })) || {}; dnc[r.n] = { d: Date.now(), by: "stop-reply" }; await st.setJSON("dnc", dnc); } catch (e) {}
     }
+    if (rec.s === "sent" && meta0.provider === "twilio") { try { await addMsg(st, meta0.account, r.n, meta0.from, "out", meta0.text); } catch (e) {} }   // so the inbox shows what was sent
     res.results[res.pos] = rec; res.pos++;
     hist[r.n] = { d: Date.now(), ok: rec.s === "sent" }; await st.setJSON(hk, hist);
     res.cf = rec.s === "failed" ? (res.cf || 0) + 1 : 0;

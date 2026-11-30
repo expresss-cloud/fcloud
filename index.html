@@ -43,6 +43,11 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--bg)}tr.on{background:var
 .det td{white-space:normal;background:var(--bg);cursor:default}
 .kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px 16px}.kv small{color:var(--mute);display:block}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:10px}.stat{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg)}.stat small{display:block;color:var(--mute);font-size:12px}.stat b{font:700 30px/1.1 "Barlow Condensed",sans-serif}
+.ib{width:min(860px,100%)!important}.ibg{display:grid;grid-template-columns:260px 1fr;gap:12px;margin-top:10px;min-height:340px}@media(max-width:700px){.ibg{grid-template-columns:1fr}}
+.ibg[hidden]{display:none}.ibl{border:1px solid var(--line);border-radius:8px;overflow:auto;max-height:420px}.ibi{padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer;font-size:13px}.ibi:hover,.ibi.on{background:var(--bg)}.ibi b{display:block;font-size:14px}.ibi small{color:var(--mute)}.ibi .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--amber);margin-right:6px}
+.ibt{border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;min-height:340px}.ibh{padding:8px 10px;border-bottom:1px solid var(--line);font-weight:600}.ibm{flex:1;overflow:auto;max-height:300px;padding:10px;display:flex;flex-direction:column;gap:6px}
+.ibb{max-width:80%;padding:6px 10px;border-radius:10px;font-size:14px;white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--line)}.ibb.out{align-self:flex-end;background:var(--t1);color:#0a3d2c;border-color:transparent}.ibb small{display:block;font-size:11px;opacity:.7}
+.ibw{display:flex;gap:8px;padding:8px;border-top:1px solid var(--line)}.ibw textarea{min-height:44px!important;flex:1}
 .pill{padding:1px 8px;border-radius:99px;font-size:12px;font-weight:600;background:var(--t1);color:#0a3d2c}.pill.bad{background:#f3c9c4;color:#6b1a10}.pill.none{background:var(--line);color:var(--mute)}.pill.warn{background:#fde3a1;color:#5c4100}
 .foot{display:flex;justify-content:space-between;align-items:center;margin-top:10px;color:var(--mute);font-size:13px;flex-wrap:wrap;gap:8px}
 .foot button,.pri{background:var(--sign);color:#fff;border:0;border-radius:6px;padding:7px 14px;cursor:pointer;font-weight:600}
@@ -63,15 +68,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,th:focus-visible{o
 <div class="tools"><button class="btn" id="imp">Import CSV / Excel</button><button class="btn" id="smp">Reset to sample</button><input type="file" id="file" accept=".csv,.txt,.xlsx,.xls" hidden></div>
 </header>
 <main>
-<section class="card" id="stcard" hidden><h2 style="font-size:20px">Authorities posted for cancellation</h2>
-<div class="stats"><div class="stat"><small>Today</small><b id="st0">…</b></div><div class="stat"><small>Yesterday</small><b id="st1">…</b></div><div class="stat"><small>Last 7 days</small><b id="st7">…</b></div><div class="stat"><small>Last 30 days</small><b id="st30">…</b></div><div class="stat"><small>Pending now (all)</small><b id="stall">…</b></div></div>
-<p class="note" id="stn" style="margin:8px 0 0"></p></section>
 <section class="card">
 <div class="bar"><h2 id="mt">United States</h2><button class="back" id="back" hidden>← All states</button></div>
 <div id="mapbox"></div><div id="tip"></div>
 <div class="legend">Fewer<span style="background:var(--t0)"></span><span style="background:var(--t1)"></span><span style="background:var(--t2)"></span><span style="background:var(--t3)"></span><span style="background:var(--t4)"></span>More carriers</div>
 <p class="note" id="mn" style="text-align:center">Click a state to zoom in and see every carrier as a dot at its address.</p>
 </section>
+<section class="card" id="stcard" hidden><h2 style="font-size:20px">Authorities posted for cancellation</h2>
+<div class="stats"><div class="stat"><small>Today</small><b id="st0">…</b></div><div class="stat"><small>Yesterday</small><b id="st1">…</b></div><div class="stat"><small>Last 7 days</small><b id="st7">…</b></div><div class="stat"><small>Last 30 days</small><b id="st30">…</b></div><div class="stat"><small>Pending now (all)</small><b id="stall">…</b></div></div>
+<p class="note" id="stn" style="margin:8px 0 0"></p></section>
 <section class="card"><h2 id="ttl">All states</h2>
 
 <div class="filters">
@@ -85,7 +90,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,th:focus-visible{o
 <label>Min. inspections<input id="imin" type="number" min="0"></label><label>Max. inspections<input id="imax" type="number" min="0"></label>
 </div>
 <div class="bar"><span class="note" style="margin:0">Click a header to sort A–Z or Z–A, Shift-click to add a second sort. Use the boxes under each header to filter that column (numbers accept &gt;50, &lt;=10 or 5-20).</span>
-<span><button class="pri" id="sm">Send text</button> <button class="pri" id="em">Send email</button> <button class="pri ghost" id="pf">Sort pending first</button> <button class="pri" id="xl">Export Excel</button> <button class="pri ghost" id="cv">Export CSV</button></span></div>
+<span><button class="pri" id="sm">Send text</button> <button class="pri" id="em">Send email</button> <button class="pri" id="ib">Inbox</button> <button class="pri ghost" id="pf">Sort pending first</button> <button class="pri" id="xl">Export Excel</button> <button class="pri ghost" id="cv">Export CSV</button></span></div>
 <div class="scroll"><table><thead><tr id="hd"></tr><tr id="hf"></tr></thead><tbody id="tb"></tbody></table></div>
 <div class="foot"><span id="cnt"></span><span><button id="more" hidden>Show 100 more</button> <button id="clr" class="ghost">Clear all filters</button></span></div>
 </section></main>
@@ -95,6 +100,15 @@ button:focus-visible,input:focus-visible,select:focus-visible,th:focus-visible{o
 <label for="gtc" id="gtcl">Access code</label><input id="gtc" type="password" autocomplete="off" placeholder="Same code you use for texting">
 <div class="msg" id="gtm" role="status"></div>
 <div class="row"><button class="pri" id="gtg" type="button">Continue</button><button class="pri ghost" id="gtx" type="button">Cancel</button></div>
+</div></div>
+<div class="sms-bg" id="ibbg"><div class="sms ib" role="dialog" aria-label="Inbox">
+<h3>Inbox – replies to Twilio texts</h3>
+<div class="row" style="margin-top:0"><div id="ibar" hidden style="flex:1;min-width:140px"><label for="iba" style="margin-top:0">User</label><select id="iba"></select></div><div style="flex:2;min-width:160px"><label for="ibc" style="margin-top:0">Access code</label><input id="ibc" type="password" autocomplete="off" placeholder="Access code"></div>
+<button class="pri" id="ibo" type="button" style="align-self:flex-end">Open inbox</button></div>
+<div class="msg" id="ibn" role="status">Replies to RingCentral texts are in the RingCentral app. This inbox shows replies to texts sent with Twilio.</div>
+<div class="ibg" id="ibg" hidden><div class="ibl" id="ibl"></div><div class="ibt"><div class="ibh" id="ibh">Pick a conversation</div><div class="ibm" id="ibm"></div>
+<div class="ibw"><textarea id="ibw" maxlength="1000" placeholder="Type a reply" disabled></textarea><button class="pri" id="ibs" type="button" disabled>Send</button></div></div></div>
+<div class="row"><button class="pri ghost" id="ibr" type="button" hidden>Refresh</button><button class="pri ghost" id="ibx" type="button">Close</button></div>
 </div></div>
 <div class="sms-bg" id="embg"><div class="sms" role="dialog" aria-label="Send email">
 <h3>Send email</h3>
@@ -363,5 +377,32 @@ function dl(){if(!res)return;const q=v=>'"'+String(v).replace(/"/g,'""')+'"';con
 E("em").onclick=()=>open_();E("emw").onchange=()=>{E("emq").value=E("emw").value=="one"?"1":"";info()};document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest(".embtn");if(b)open_(+b.dataset.i)});E("emx").onclick=close_;E("emg").onclick=go;E("emd").onclick=dl;E("emq").oninput=()=>info();E("ems").oninput=E("emt").oninput=()=>{armed=null;E("emg").textContent="Send"};
 E("emc").onchange=sender;E("emfm").onchange=fmt;E("emnf").onchange=()=>{armed=null;E("emg").textContent="Send"};E("emti").oninput=()=>{armed=null;E("emg").textContent="Send"};E("emv").onclick=preview;E("emsv").onclick=saveTpl;E("ema").onchange=()=>{armed=null;ready=false;E("emc").value="";E("emf").textContent="";say("Enter the access code for "+E("ema").value+".")};
 document.addEventListener("keydown",e=>{if(e.key=="Escape"&&E("embg").classList.contains("on"))close_()});
+})();
+
+/* ---- Inbox: replies to Twilio texts (server side: twin.js receives them, twinbox.js serves them) ---- */
+(()=>{const E=id=>document.getElementById(id),FN="/.netlify/functions/twinbox";let accts=[],cur="",tm=null,names=null,busy=false;
+const code=()=>E("ibc").value.trim(),hd=()=>({"x-access-code":code()}),say=(t,bad)=>{const m=E("ibn");m.textContent=t;m.className="msg"+(bad?" err":"")};
+const d10=v=>String(v||"").replace(/\D/g,"").slice(-10),nameOf=n=>{if(!names){names={};for(const c of DATA)if(c.phone&&!names[d10(c.phone)])names[d10(c.phone)]=c.name}return names[d10(n)]||""};
+const when=t=>new Date(t).toLocaleString([],{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
+async function api(method,body,qs){const r=await fetch(FN+(qs||""),{method,headers:{"content-type":"application/json",...hd()},body:body?JSON.stringify(body):undefined});const j=await r.json().catch(()=>({error:"Unexpected reply from the server (HTTP "+r.status+"). Is the latest version deployed?"}));if(!r.ok)throw new Error(j.error||"HTTP "+r.status);return j}
+async function accounts(){if(accts.length)return;const r=await fetch("/.netlify/functions/sms?action=accounts"),j=await r.json();accts=j.accounts||[];E("iba").innerHTML=accts.map(n=>`<option>${n.replace(/[<>&"]/g,"")}</option>`).join("");E("ibar").hidden=accts.length<2}
+function renderList(j){const L=E("ibl");L.innerHTML="";if(!j.threads.length){L.innerHTML='<div class="ibi"><small>No conversations yet. Replies to your Twilio texts will appear here.</small></div>'}
+ j.threads.forEach(t=>{const d=document.createElement("div");d.className="ibi"+(t.contact==cur?" on":"");const b=document.createElement("b");if(t.unread){const dot=document.createElement("span");dot.className="dot";b.appendChild(dot)}b.appendChild(document.createTextNode(nameOf(t.contact)||t.contact));
+  const s=document.createElement("small");s.textContent=(nameOf(t.contact)?t.contact+" · ":"")+when(t.last)+(t.stop?" · STOP":"");const pv=document.createElement("div");pv.textContent=(t.dir=="out"?"You: ":"")+t.preview;d.append(b,s,pv);d.onclick=()=>openThread(t.contact);L.appendChild(d)});
+ say(j.unread?`${j.unread} unread repl${j.unread==1?"y":"ies"}.`:"No unread replies.")}
+async function refresh(){if(!code())return;try{await accounts();const j=await api("GET",null,"?action=list&account="+encodeURIComponent(E("iba").value));E("ibg").hidden=false;E("ibr").hidden=false;renderList(j);if(cur&&!busy)await showThread(cur,true)}catch(e){say(e.message,true)}
+ clearTimeout(tm);tm=E("ibbg").classList.contains("on")&&code()?setTimeout(refresh,20000):null}
+async function showThread(c,quiet){const j=await api("GET",null,"?action=thread&account="+encodeURIComponent(E("iba").value)+"&contact="+encodeURIComponent(c));const th=j.thread;if(!th)return;
+ E("ibh").textContent=(nameOf(c)?nameOf(c)+" · ":"")+c+(th.stop?" · asked to STOP":"");const M=E("ibm");M.innerHTML="";th.msgs.forEach(m=>{const b=document.createElement("div");b.className="ibb"+(m.d=="out"?" out":"");b.textContent=m.text;const s=document.createElement("small");s.textContent=when(m.t);b.appendChild(s);M.appendChild(b)});M.scrollTop=M.scrollHeight;
+ E("ibw").disabled=E("ibs").disabled=!!th.stop;E("ibw").placeholder=th.stop?"This person asked to stop – you cannot text them.":"Type a reply"}
+async function openThread(c){cur=c;try{await showThread(c);const j=await api("GET",null,"?action=list&account="+encodeURIComponent(E("iba").value));renderList(j)}catch(e){say(e.message,true)}}
+async function reply(){const t=E("ibw").value.trim();if(!t||!cur||busy)return;busy=true;E("ibs").disabled=true;
+ try{await api("POST",{action:"reply",account:E("iba").value,contact:cur,text:t});E("ibw").value="";await showThread(cur,true);say("Sent.")}catch(e){say("Could not send: "+e.message,true)}busy=false;E("ibs").disabled=false}
+function close_(){E("ibbg").classList.remove("on");clearTimeout(tm);tm=null;E("ibc").value="";E("ibl").innerHTML="";E("ibm").innerHTML="";E("ibg").hidden=true;E("ibr").hidden=true;cur="";names=null}
+E("ib").onclick=async()=>{names=null;cur="";E("ibg").hidden=true;E("ibr").hidden=true;E("ibw").value="";E("ibbg").classList.add("on");try{await accounts()}catch(e){say("Could not load users: "+e.message,true)}setTimeout(()=>E("ibc").focus(),50)};
+E("ibo").onclick=refresh;E("ibr").onclick=refresh;E("ibx").onclick=close_;E("ibs").onclick=reply;E("ibc").onkeydown=e=>{if(e.key=="Enter"){e.preventDefault();refresh()}};
+E("iba").onchange=()=>{E("ibc").value="";cur="";E("ibg").hidden=true;E("ibr").hidden=true;clearTimeout(tm);say("Enter the access code for "+E("iba").value+".")};
+E("ibw").onkeydown=e=>{if(e.key=="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();reply()}};
+document.addEventListener("keydown",e=>{if(e.key=="Escape"&&E("ibbg").classList.contains("on"))close_()});
 })();
 </script></body></html>
