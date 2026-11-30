@@ -323,6 +323,12 @@ def run(a):
             os.replace(tmp, path)
         summary[st] = len(rows)
         print(f"{st}: wrote {len(act)} active + {len(oth)} other carriers")
+    try:                                   # one small nationwide file of pending-cancellation authorities for the dashboard
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import build_pending
+        build_pending.build(a.out)
+    except Exception as e:
+        print("could not write pending.csv.gz:", e)
     idx = os.path.join(a.out, "index.json")
     old = json.load(open(idx)).get("states", {}) if os.path.exists(idx) else {}
     old.update(summary)

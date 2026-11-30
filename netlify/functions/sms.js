@@ -16,6 +16,7 @@ exports.handler = async (ev) => {
     const q = ev.queryStringParameters || {}, given = (ev.headers || {})["x-access-code"] || (ev.headers || {})["X-Access-Code"];
     if (ev.httpMethod === "GET") {
       if (q.action === "accounts") return json(200, { accounts: accounts().map(a => a.name) });   // names only, no code needed
+      if (q.action === "verify") { const a = pick(q.account); checkCode(a, given); return json(200, { ok: true, account: a.name }); }   // used by Import / Export
       if (q.action !== "numbers") return json(400, { error: "Unknown action." });
       const a = pick(q.account);
       checkCode(a, given);

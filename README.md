@@ -66,3 +66,10 @@ SendGrid itself only sends email; its parent company Twilio sells SMS. The text 
 Netlify variables: `TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN` (or `TWILIO_API_KEY_SID` + `TWILIO_API_KEY_SECRET`), and the numbers each user may send from:
 `TWILIO_FROM` (main user, comma separated) and `TWILIO_FROM_<NAME>` for the other users. Same users and access codes as before; a user may use only their own numbers.
 A user with only Twilio needs no RingCentral JWT, but must be listed in `RC_ACCOUNTS` (or be the main user). US business texting through Twilio needs A2P 10DLC registration. A recipient who replied STOP is added to the do-not-text list automatically.
+
+## Dashboard: pending-cancellation authorities, nationwide
+With no state selected, the table lists the carriers whose authority is **pending cancellation** from ALL states, newest posted first, and a statistics strip on top shows how many authorities were posted for cancellation today, yesterday, in the last 7 days and in the last 30 days (by the "Auth pending date").
+The nightly job (and the Deploy-site-only workflow) writes one small file, `data/pending.csv.gz`, for this. If it does not exist yet, the page scans the state files itself (slower, first time only).
+
+## Access code for Import / Export
+**Import**, **Export Excel** and **Export CSV** ask for a user and that user's access code (the same code used for texting; `sms.js?action=verify` checks it, with the same lock after repeated wrong codes). The code is never stored.

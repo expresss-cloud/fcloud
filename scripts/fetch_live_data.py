@@ -59,3 +59,6 @@ for extra in ("diagnostics.json",):
         open(os.path.join(out, extra), "wb").write(b)
 open(os.path.join(out, "index.json"), "wb").write(idx_raw)
 print(f"Copied {saved} data files for {len(states)} states from {site}")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import build_pending
+build_pending.build(out)      # nationwide pending-cancellation file for the dashboard, built from the copied data
