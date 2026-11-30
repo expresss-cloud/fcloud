@@ -44,7 +44,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--bg)}tr.on{background:var
 .kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px 16px}.kv small{color:var(--mute);display:block}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-top:10px}.stat{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--bg)}.stat small{display:block;color:var(--mute);font-size:12px}.stat b{font:700 30px/1.1 "Barlow Condensed",sans-serif}
 .ib{width:min(860px,100%)!important}.ibg{display:grid;grid-template-columns:260px 1fr;gap:12px;margin-top:10px;min-height:340px}@media(max-width:700px){.ibg{grid-template-columns:1fr}}
-.ibg[hidden]{display:none}.ibl{border:1px solid var(--line);border-radius:8px;overflow:auto;max-height:420px}.ibi{padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer;font-size:13px}.ibi:hover,.ibi.on{background:var(--bg)}.ibi b{display:block;font-size:14px}.ibi small{color:var(--mute)}.ibi .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--amber);margin-right:6px}
+.ibg[hidden],.ibm[hidden],.ibh[hidden],.ibw[hidden],#ibnew[hidden]{display:none}.ibl{border:1px solid var(--line);border-radius:8px;overflow:auto;max-height:420px}.ibi{padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer;font-size:13px}.ibi:hover,.ibi.on{background:var(--bg)}.ibi b{display:block;font-size:14px}.ibi small{color:var(--mute)}.ibi .dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--amber);margin-right:6px}
 .ibt{border:1px solid var(--line);border-radius:8px;display:flex;flex-direction:column;min-height:340px}.ibh{padding:8px 10px;border-bottom:1px solid var(--line);font-weight:600}.ibm{flex:1;overflow:auto;max-height:300px;padding:10px;display:flex;flex-direction:column;gap:6px}
 .ibb{max-width:80%;padding:6px 10px;border-radius:10px;font-size:14px;white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--line)}.ibb.out{align-self:flex-end;background:var(--t1);color:#0a3d2c;border-color:transparent}.ibb small{display:block;font-size:11px;opacity:.7}
 .ibw{display:flex;gap:8px;padding:8px;border-top:1px solid var(--line)}.ibw textarea{min-height:44px!important;flex:1}
@@ -106,9 +106,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,th:focus-visible{o
 <div class="row" style="margin-top:0"><div id="ibar" hidden style="flex:1;min-width:140px"><label for="iba" style="margin-top:0">User</label><select id="iba"></select></div><div style="flex:2;min-width:160px"><label for="ibc" style="margin-top:0">Access code</label><input id="ibc" type="password" autocomplete="off" placeholder="Access code"></div>
 <button class="pri" id="ibo" type="button" style="align-self:flex-end">Open inbox</button></div>
 <div class="msg" id="ibn" role="status">Replies to RingCentral texts are in the RingCentral app. This inbox shows replies to texts sent with Twilio.</div>
-<div class="ibg" id="ibg" hidden><div class="ibl" id="ibl"></div><div class="ibt"><div class="ibh" id="ibh">Pick a conversation</div><div class="ibm" id="ibm"></div>
+<div class="ibg" id="ibg" hidden><div class="ibl" id="ibl"></div><div class="ibt"><div id="ibnew" hidden style="padding:10px"><b>New message</b>
+<label for="ibto">To (any US phone number)</label><input id="ibto" inputmode="tel" placeholder="(305) 555-1234" style="width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px">
+<label for="ibfr">From (your Twilio number)</label><select id="ibfr"></select>
+<label for="ibmt">Message</label><textarea id="ibmt" maxlength="1000" placeholder="Type your message" style="min-height:90px"></textarea>
+<div class="row"><button class="pri" id="ibss" type="button">Send message</button><button class="pri ghost" id="ibsc" type="button">Cancel</button></div></div>
+<div class="ibh" id="ibh">Pick a conversation</div><div class="ibm" id="ibm"></div>
 <div class="ibw"><textarea id="ibw" maxlength="1000" placeholder="Type a reply" disabled></textarea><button class="pri" id="ibs" type="button" disabled>Send</button></div></div></div>
-<div class="row"><button class="pri ghost" id="ibr" type="button" hidden>Refresh</button><button class="pri ghost" id="ibx" type="button">Close</button></div>
+<div class="row"><button class="pri" id="ibnw" type="button" hidden>New message</button><button class="pri ghost" id="ibr" type="button" hidden>Refresh</button>
+<span id="ibimw" hidden style="display:inline-flex;gap:6px;align-items:center"><select id="ibd" aria-label="How far back" style="padding:6px"><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last year</option></select><button class="pri ghost" id="ibim" type="button">Load earlier messages from Twilio</button></span>
+<button class="pri ghost" id="ibx" type="button">Close</button></div>
 </div></div>
 <div class="sms-bg" id="embg"><div class="sms" role="dialog" aria-label="Send email">
 <h3>Send email</h3>
@@ -390,18 +397,30 @@ function renderList(j){const L=E("ibl");L.innerHTML="";if(!j.threads.length){L.i
  j.threads.forEach(t=>{const d=document.createElement("div");d.className="ibi"+(t.contact==cur?" on":"");const b=document.createElement("b");if(t.unread){const dot=document.createElement("span");dot.className="dot";b.appendChild(dot)}b.appendChild(document.createTextNode(nameOf(t.contact)||t.contact));
   const s=document.createElement("small");s.textContent=(nameOf(t.contact)?t.contact+" · ":"")+when(t.last)+(t.stop?" · STOP":"");const pv=document.createElement("div");pv.textContent=(t.dir=="out"?"You: ":"")+t.preview;d.append(b,s,pv);d.onclick=()=>openThread(t.contact);L.appendChild(d)});
  say(j.unread?`${j.unread} unread repl${j.unread==1?"y":"ies"}.`:"No unread replies.")}
-async function refresh(){if(!code())return;try{await accounts();const j=await api("GET",null,"?action=list&account="+encodeURIComponent(E("iba").value));E("ibg").hidden=false;E("ibr").hidden=false;renderList(j);if(cur&&!busy)await showThread(cur,true)}catch(e){say(e.message,true)}
+async function refresh(){if(!code())return;try{await accounts();const j=await api("GET",null,"?action=list&account="+encodeURIComponent(E("iba").value));E("ibg").hidden=false;E("ibr").hidden=false;E("ibnw").hidden=false;E("ibimw").hidden=false;renderList(j);if(cur&&!busy&&E("ibnew").hidden)await showThread(cur,true)}catch(e){say(e.message,true)}
  clearTimeout(tm);tm=E("ibbg").classList.contains("on")&&code()?setTimeout(refresh,20000):null}
 async function showThread(c,quiet){const j=await api("GET",null,"?action=thread&account="+encodeURIComponent(E("iba").value)+"&contact="+encodeURIComponent(c));const th=j.thread;if(!th)return;
  E("ibh").textContent=(nameOf(c)?nameOf(c)+" · ":"")+c+(th.stop?" · asked to STOP":"");const M=E("ibm");M.innerHTML="";th.msgs.forEach(m=>{const b=document.createElement("div");b.className="ibb"+(m.d=="out"?" out":"");b.textContent=m.text;const s=document.createElement("small");s.textContent=when(m.t);b.appendChild(s);M.appendChild(b)});M.scrollTop=M.scrollHeight;
  E("ibw").disabled=E("ibs").disabled=!!th.stop;E("ibw").placeholder=th.stop?"This person asked to stop – you cannot text them.":"Type a reply"}
-async function openThread(c){cur=c;try{await showThread(c);const j=await api("GET",null,"?action=list&account="+encodeURIComponent(E("iba").value));renderList(j)}catch(e){say(e.message,true)}}
+async function openThread(c){cur=c;newMode(false);try{await showThread(c);const j=await api("GET",null,"?action=list&account="+encodeURIComponent(E("iba").value));renderList(j)}catch(e){say(e.message,true)}}
 async function reply(){const t=E("ibw").value.trim();if(!t||!cur||busy)return;busy=true;E("ibs").disabled=true;
  try{await api("POST",{action:"reply",account:E("iba").value,contact:cur,text:t});E("ibw").value="";await showThread(cur,true);say("Sent.")}catch(e){say("Could not send: "+e.message,true)}busy=false;E("ibs").disabled=false}
-function close_(){E("ibbg").classList.remove("on");clearTimeout(tm);tm=null;E("ibc").value="";E("ibl").innerHTML="";E("ibm").innerHTML="";E("ibg").hidden=true;E("ibr").hidden=true;cur="";names=null}
-E("ib").onclick=async()=>{names=null;cur="";E("ibg").hidden=true;E("ibr").hidden=true;E("ibw").value="";E("ibbg").classList.add("on");try{await accounts()}catch(e){say("Could not load users: "+e.message,true)}setTimeout(()=>E("ibc").focus(),50)};
-E("ibo").onclick=refresh;E("ibr").onclick=refresh;E("ibx").onclick=close_;E("ibs").onclick=reply;E("ibc").onkeydown=e=>{if(e.key=="Enter"){e.preventDefault();refresh()}};
-E("iba").onchange=()=>{E("ibc").value="";cur="";E("ibg").hidden=true;E("ibr").hidden=true;clearTimeout(tm);say("Enter the access code for "+E("iba").value+".")};
+function newMode(on){E("ibnew").hidden=!on;E("ibh").hidden=on;E("ibm").hidden=on;document.querySelector(".ibw").hidden=on}
+async function openNew(){newMode(true);cur="";try{const j=await api("GET",null,"?action=numbers&account="+encodeURIComponent(E("iba").value));E("ibfr").innerHTML=j.numbers.map(n=>`<option>${n}</option>`).join("");if(!j.numbers.length)say("No Twilio numbers set for this user (TWILIO_FROM in Netlify).",true)}catch(e){say(e.message,true)}E("ibto").focus()}
+async function sendNew(){const to=E("ibto").value.trim(),t=E("ibmt").value.trim();if(!to||!t)return say("Enter the phone number and the message.",true);if(busy)return;busy=true;E("ibss").disabled=true;
+ try{const j=await api("POST",{action:"new",account:E("iba").value,to,from:E("ibfr").value,text:t});E("ibto").value="";E("ibmt").value="";const c=j.thread.contact;cur=c;newMode(false);const l=await api("GET",null,"?action=list&account="+encodeURIComponent(E("iba").value));renderList(l);await showThread(c,true);say("Sent.")}
+ catch(e){say("Could not send: "+e.message,true)}busy=false;E("ibss").disabled=false}
+async function importOld(){const B=E("ibim");B.disabled=true;let go=true;
+ try{let j=await api("POST",{action:"import",account:E("iba").value,days:+E("ibd").value});
+  while(go&&E("ibbg").classList.contains("on")){const p=j.progress;if(!p)break;
+   if(p.status=="running"){say(p.total?`Loading earlier messages… ${p.done} of ${p.total} conversations.`:p.found?`Found ${p.found} messages, sorting them into conversations…`:"Asking Twilio for your earlier messages…");await new Promise(r=>setTimeout(r,3000));j=await api("GET",null,"?action=importstatus&account="+encodeURIComponent(E("iba").value));continue}
+   if(p.status=="failed")say("Could not load earlier messages: "+p.error,true);else{say(`Done. ${p.added.toLocaleString()} message${p.added==1?"":"s"} added from ${p.total.toLocaleString()} conversation${p.total==1?"":"s"}.`+(p.truncated?" Twilio had more than could be read in one go – run it again.":""));const l=await api("GET",null,"?action=list&account="+encodeURIComponent(E("iba").value));renderList(l);say(`Done. ${p.added.toLocaleString()} message${p.added==1?"":"s"} added from ${p.total.toLocaleString()} conversation${p.total==1?"":"s"}.`)}
+   break}}
+ catch(e){say(e.message,true)}B.disabled=false}
+function close_(){E("ibbg").classList.remove("on");clearTimeout(tm);tm=null;E("ibc").value="";E("ibl").innerHTML="";E("ibm").innerHTML="";E("ibg").hidden=true;E("ibr").hidden=true;E("ibnw").hidden=true;E("ibimw").hidden=true;newMode(false);E("ibto").value="";E("ibmt").value="";cur="";names=null}
+E("ib").onclick=async()=>{names=null;cur="";newMode(false);E("ibg").hidden=true;E("ibr").hidden=true;E("ibnw").hidden=true;E("ibimw").hidden=true;E("ibw").value="";E("ibbg").classList.add("on");try{await accounts()}catch(e){say("Could not load users: "+e.message,true)}setTimeout(()=>E("ibc").focus(),50)};
+E("ibo").onclick=refresh;E("ibr").onclick=refresh;E("ibnw").onclick=openNew;E("ibsc").onclick=()=>newMode(false);E("ibss").onclick=sendNew;E("ibim").onclick=importOld;E("ibx").onclick=close_;E("ibs").onclick=reply;E("ibc").onkeydown=e=>{if(e.key=="Enter"){e.preventDefault();refresh()}};
+E("iba").onchange=()=>{E("ibc").value="";cur="";newMode(false);E("ibg").hidden=true;E("ibr").hidden=true;E("ibnw").hidden=true;E("ibimw").hidden=true;clearTimeout(tm);say("Enter the access code for "+E("iba").value+".")};
 E("ibw").onkeydown=e=>{if(e.key=="Enter"&&(e.ctrlKey||e.metaKey)){e.preventDefault();reply()}};
 document.addEventListener("keydown",e=>{if(e.key=="Escape"&&E("ibbg").classList.contains("on"))close_()});
 })();

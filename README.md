@@ -79,3 +79,7 @@ Button **Inbox**: pick the user, type their access code, and see every conversat
 Setup: in Twilio, open each number (Phone Numbers → Active numbers) → Messaging → "A message comes in" → Webhook, HTTP POST → `https://YOUR-SITE/.netlify/functions/twin`.
 (If the number uses a Messaging Service, set the same URL under the service's Integration → "Send a webhook".) Twilio's signature is checked on every call (`TWILIO_AUTH_TOKEN`), and the site's login does not apply to that one address.
 A reply of STOP/UNSUBSCRIBE/CANCEL/END/QUIT puts the number on the do-not-text list and disables replying. Replies are matched to the user who owns the number (`TWILIO_FROM`, `TWILIO_FROM_<NAME>`). RingCentral replies stay in the RingCentral app.
+
+### Inbox: earlier messages and new messages
+- **Load earlier messages from Twilio** (30 days / 90 days / 1 year) copies the messages Twilio already holds for that user's numbers (sent and received) into the inbox, in a background job. It can be run again safely: nothing is duplicated. A STOP in the history goes on the do-not-text list. Failed texts are skipped. Needs the Netlify variables for Twilio (`TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`).
+- **New message** texts any US number from one of the user's own Twilio numbers, like a normal messaging app. It refuses numbers on the do-not-text list, counts toward the user's daily limit, and later campaigns skip that person.

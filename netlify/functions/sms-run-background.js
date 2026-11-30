@@ -38,9 +38,9 @@ async function run(ev) {
       await fetch(`https://${host}/.netlify/functions/sms-run-background`, { method: "POST", headers: { "content-type": "application/json", "x-run-token": ev.headers["x-run-token"] }, body: JSON.stringify({ id, seq }) });
       return { statusCode: 200 };
     }
-    const r = meta0.recips[res.pos]; let rec = { s: "sent", e: "", t: new Date().toISOString() };
+    const r = meta0.recips[res.pos]; let rec = { s: "sent", e: "", t: new Date().toISOString() }, sid = "";
     for (let a = 0; a < 3; a++) {
-      try { await (meta0.provider === "twilio" ? twSend : sendSms)(acct, meta0.from, r.n, meta0.text); break; }
+      try { const out = await (meta0.provider === "twilio" ? twSend : sendSms)(acct, meta0.from, r.n, meta0.text); sid = (out && out.id) || ""; break; }
       catch (e) {
         if (e.status === 429 && a < 2) { await sleep(8000 * (a + 1)); continue; }
         rec = { s: "failed", e: String(e.message || e).slice(0, 300), t: new Date().toISOString() }; break;
@@ -49,7 +49,7 @@ async function run(ev) {
     if (rec.s === "failed" && /21610|unsubscribed|opted out/i.test(rec.e)) {           // the person replied STOP: never text them again
       try { const dnc = (await st.get("dnc", { type: "json" })) || {}; dnc[r.n] = { d: Date.now(), by: "stop-reply" }; await st.setJSON("dnc", dnc); } catch (e) {}
     }
-    if (rec.s === "sent" && meta0.provider === "twilio") { try { await addMsg(st, meta0.account, r.n, meta0.from, "out", meta0.text); } catch (e) {} }   // so the inbox shows what was sent
+    if (rec.s === "sent" && meta0.provider === "twilio") { try { await addMsg(st, meta0.account, r.n, meta0.from, "out", meta0.text, { sid }); } catch (e) {} }   // so the inbox shows what was sent
     res.results[res.pos] = rec; res.pos++;
     hist[r.n] = { d: Date.now(), ok: rec.s === "sent" }; await st.setJSON(hk, hist);
     res.cf = rec.s === "failed" ? (res.cf || 0) + 1 : 0;

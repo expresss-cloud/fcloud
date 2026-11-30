@@ -19,4 +19,26 @@ async function twSend(a, from, to, text) {
   if (!r.ok) throw Object.assign(new Error("Twilio: " + (j.message || "error " + r.status) + (j.code ? " (code " + j.code + ")" : "")), { status: r.status === 429 ? 429 : 502 });
   return { id: j.sid, messageStatus: j.status };
 }
-module.exports = { twNumbers, twSend };
+// Message history of the user's numbers, newest first (both directions), for the inbox import.
+async function twList(a, days, deadline) {
+  const sid = process.env.TWILIO_ACCOUNT_SID, user = process.env.TWILIO_API_KEY_SID || sid, pass = process.env.TWILIO_API_KEY_SECRET || process.env.TWILIO_AUTH_TOKEN;
+  if (!sid || !pass) throw Object.assign(new Error("Twilio is not set up in Netlify (TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN)."), { status: 500 });
+  const auth = "Basic " + Buffer.from(user + ":" + pass).toString("base64"), since = new Date(Date.now() - days * 864e5).toISOString().slice(0, 10), msgs = [];
+  let truncated = false;
+  for (const n of twNumbers(a)) for (const dir of ["To", "From"]) {
+    let url = `https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages.json?` + new URLSearchParams({ [dir]: n, "DateSent>": since, PageSize: "1000" });
+    while (url) {
+      if (Date.now() > deadline) { truncated = true; break; }
+      const r = await fetch(url, { headers: { authorization: auth } }), j = await r.json().catch(() => ({}));
+      if (!r.ok) throw Object.assign(new Error("Twilio: " + (j.message || "error " + r.status)), { status: 502 });
+      for (const m of j.messages || []) {
+        if (/^(failed|undelivered|canceled)$/.test(m.status)) continue;
+        const inbound = String(m.direction).startsWith("inbound");
+        msgs.push({ sid: m.sid, d: inbound ? "in" : "out", contact: inbound ? m.from : m.to, ours: inbound ? m.to : m.from, text: m.body || "", t: new Date(m.date_sent || m.date_created).toISOString() });
+      }
+      url = j.next_page_uri ? "https://api.twilio.com" + j.next_page_uri : "";
+    }
+  }
+  return { msgs, truncated };
+}
+module.exports = { twNumbers, twSend, twList };

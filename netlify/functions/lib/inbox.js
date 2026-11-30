@@ -19,4 +19,19 @@ async function addMsg(st, acc, contact, ourNumber, dir, text, extra = {}) {
   await st.setJSON(ik, idx);
   return th;
 }
-module.exports = { addMsg, thKey, idxKey, digits, STOP_RX };
+// merge old messages into a conversation without duplicates (same sid, or same direction+text within 2 minutes)
+function mergeInto(th, list) {
+  let added = 0;
+  for (const m of list) {
+    const tm = Date.parse(m.t);
+    if (th.msgs.some(x => (m.sid && x.sid === m.sid) || (x.d === m.d && x.text === m.text && Math.abs(Date.parse(x.t) - tm) < 120000))) {
+      if (m.sid) for (const x of th.msgs) if (!x.sid && x.d === m.d && x.text === m.text && Math.abs(Date.parse(x.t) - tm) < 120000) x.sid = m.sid;
+      continue;
+    }
+    th.msgs.push({ d: m.d, t: m.t, text: String(m.text).slice(0, 1600), sid: m.sid || "", ...(m.stop ? { stop: true } : {}) }); added++;
+  }
+  th.msgs.sort((x, y) => Date.parse(x.t) - Date.parse(y.t));
+  if (th.msgs.length > 200) th.msgs = th.msgs.slice(-200);
+  return added;
+}
+module.exports = { mergeInto, addMsg, thKey, idxKey, digits, STOP_RX };
