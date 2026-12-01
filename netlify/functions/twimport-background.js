@@ -26,7 +26,7 @@ async function run(ev) {
       if (by[c].some(m => m.stop)) { th.stop = true; if (!dnc[c]) { dnc[c] = { d: Date.now(), by: "stop-reply" }; dncChanged = true; } }
       th.to = th.to || by[c][0].ours; await st.setJSON(k, th);
       const last = th.msgs[th.msgs.length - 1];
-      upd[c] = { last: Date.parse(last.t), preview: last.text.slice(0, 90), unread: th.unread || 0, to: th.to, dir: last.d, stop: !!th.stop };
+      upd[c] = { last: Date.parse(last.t), preview: last.text.slice(0, 90) || (last.media && last.media.length ? "Picture" : ""), unread: th.unread || 0, to: th.to, dir: last.d, stop: !!th.stop };
       if (++prog.done % 10 === 0) await save();
     }
     if (dncChanged) await st.setJSON("dnc", dnc);

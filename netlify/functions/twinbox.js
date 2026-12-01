@@ -31,6 +31,16 @@ exports.handler = async (ev) => {
         }
         return json(200, { thread: th });
       }
+      if (q.action === "media") {                                       // a received picture/file, fetched with the Twilio login so it can be shown
+        const sid = process.env.TWILIO_ACCOUNT_SID, user = process.env.TWILIO_API_KEY_SID || sid, pass = process.env.TWILIO_API_KEY_SECRET || process.env.TWILIO_AUTH_TOKEN, url = String(q.url || "");
+        if (!sid || !pass) return json(500, { error: "Twilio is not set up in Netlify." });
+        if (!url.startsWith(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages/`) || url.includes("..")) return json(400, { error: "Not a picture of this account." });
+        const r = await fetch(url, { headers: { authorization: "Basic " + Buffer.from(user + ":" + pass).toString("base64") } });
+        if (!r.ok) return json(502, { error: "Twilio could not give the picture (HTTP " + r.status + ")." });
+        const buf = Buffer.from(await r.arrayBuffer());
+        if (buf.length > 4 * 1024 * 1024) return json(413, { error: "The picture is too large to show here (" + Math.round(buf.length / 1048576) + " MB). Open it in the Twilio Console." });
+        return { statusCode: 200, headers: { "content-type": r.headers.get("content-type") || "application/octet-stream", "cache-control": "private, max-age=3600" }, isBase64Encoded: true, body: buf.toString("base64") };
+      }
       if (q.action === "numbers") return json(200, { account: a.name, numbers: twNumbers(a) });
       if (q.action === "importstatus") return json(200, { progress: (await st.get("imp-" + nameKey(a.name), { type: "json" })) || null });
       return json(400, { error: "Unknown action." });

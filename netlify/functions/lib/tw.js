@@ -34,7 +34,14 @@ async function twList(a, days, deadline) {
       for (const m of j.messages || []) {
         if (/^(failed|undelivered|canceled)$/.test(m.status)) continue;
         const inbound = String(m.direction).startsWith("inbound");
-        msgs.push({ sid: m.sid, d: inbound ? "in" : "out", contact: inbound ? m.from : m.to, ours: inbound ? m.to : m.from, text: m.body || "", t: new Date(m.date_sent || m.date_created).toISOString() });
+        let media = [];
+        if (+m.num_media > 0 && Date.now() < deadline) {                   // pictures / files of this message
+          try {
+            const mr = await fetch(`https://api.twilio.com/2010-04-01/Accounts/${sid}/Messages/${m.sid}/Media.json`, { headers: { authorization: auth } }), mj = await mr.json().catch(() => ({}));
+            media = (mj.media_list || []).map(x => ({ url: "https://api.twilio.com" + String(x.uri || "").replace(/\.json$/, ""), type: x.content_type || "" }));
+          } catch (e) { /* the text is still imported */ }
+        }
+        msgs.push({ sid: m.sid, d: inbound ? "in" : "out", contact: inbound ? m.from : m.to, ours: inbound ? m.to : m.from, text: m.body || "", t: new Date(m.date_sent || m.date_created).toISOString(), ...(media.length ? { media } : {}) });
       }
       url = j.next_page_uri ? "https://api.twilio.com" + j.next_page_uri : "";
     }

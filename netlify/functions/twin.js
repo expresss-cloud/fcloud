@@ -29,12 +29,13 @@ exports.handler = async (ev) => {
     const raw = ev.isBase64Encoded ? Buffer.from(ev.body || "", "base64").toString("utf8") : (ev.body || "");
     const params = Object.fromEntries(new URLSearchParams(raw));
     if (!signatureOk(ev, params)) { console.log("twin: bad signature"); return xml(403, EMPTY); }
-    const from = e164(params.From), to = e164(params.To), text = String(params.Body || "").trim() || (+params.NumMedia ? "[picture or file received]" : "");
-    if (!from || !text) return xml(200, EMPTY);
+    const from = e164(params.From), to = e164(params.To), text = String(params.Body || "").trim(), media = [];
+    for (let i = 0; i < Math.min(10, +params.NumMedia || 0); i++) if (params["MediaUrl" + i]) media.push({ url: params["MediaUrl" + i], type: params["MediaContentType" + i] || "" });
+    if (!from || (!text && !media.length)) return xml(200, EMPTY);
     const list = accounts(), owner = list.find(a => twNumbers(a).includes(to)) || list[0];   // which user owns the number that was texted
     if (!owner) return xml(200, EMPTY);
     const st = open(ev), stop = STOP_RX.test(text);
-    await addMsg(st, owner.name, from, to, "in", text, { sid: params.MessageSid || "", ...(stop ? { stop: true } : {}) });
+    await addMsg(st, owner.name, from, to, "in", text, { sid: params.MessageSid || "", ...(media.length ? { media } : {}), ...(stop ? { stop: true } : {}) });
     if (stop) {                                                       // they asked to stop: never text them again
       const dnc = (await st.get("dnc", { type: "json" })) || {}; dnc[from] = { d: Date.now(), by: "stop-reply" }; await st.setJSON("dnc", dnc);
     }

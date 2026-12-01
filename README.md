@@ -87,3 +87,6 @@ A reply of STOP/UNSUBSCRIBE/CANCEL/END/QUIT puts the number on the do-not-text l
 ### Daily limit (corrected)
 The daily limit (`SMS_DAILY_CAP`, default 200 per user) now counts only texts that were actually sent – nothing is reserved in advance and failed texts never count. The day is the New York calendar day (`SMS_TZ` to change). The text panel shows "Sent today: N of 200".
 A failure caused by the setup (wrong Twilio credentials, permission, rate limit, …) no longer marks the number as "failed"; only number-specific failures (invalid number, unsubscribed, …) do, and those numbers are then skipped for 30 days.
+
+## Pictures in the Inbox
+Pictures (MMS) people send you are shown inside the conversation. They are fetched through the site with your Twilio login and your access code, so nothing is public. Pictures over 4 MB are not shown (open them in the Twilio Console); other files (PDF etc.) show as a download link. A picture received before this update appears after you press **Load earlier messages from Twilio** once.
