@@ -7,7 +7,8 @@ const crypto = require("crypto");
 const { json, checkCode, pick, e164, nameKey } = require("./lib/rc");
 const { twNumbers, twSend } = require("./lib/tw");
 const { addMsg, thKey, idxKey } = require("./lib/inbox");
-const DAY = 86400000, CAP = +process.env.SMS_DAILY_CAP || 200;
+const cap = require("./lib/cap");
+const DAY = 86400000, CAP = cap.CAP;
 
 exports.handler = async (ev) => {
   try {
@@ -55,10 +56,10 @@ exports.handler = async (ev) => {
       if (!text || text.length > 1000) return json(400, { error: "Message must be 1-1000 characters." });
       const dnc = (await st.get("dnc", { type: "json" })) || {}, old = await st.get(thKey(a.name, to), { type: "json" });
       if (dnc[to] || (old && old.stop)) return json(403, { error: "This person asked to stop (or is on the do-not-text list). You cannot text them." });
-      const dk = "day-" + nameKey(a.name) + "-" + new Date().toISOString().slice(0, 10), used = +(await st.get(dk, { type: "text" }) || 0);
+      const used = await cap.used(st, a.name);
       if (used + 1 > CAP) return json(400, { error: `Daily limit: ${a.name} can send ${CAP} texts per day and has none left today.` });
       const out = await twSend(a, from, to, text);
-      await st.set(dk, String(used + 1));
+      await cap.set(st, a.name, used + 1);
       const hk = "hist-" + nameKey(a.name), hist = (await st.get(hk, { type: "json" })) || {}; hist[to] = { d: Date.now(), ok: true }; await st.setJSON(hk, hist);   // so campaigns skip them later
       const th = await addMsg(st, a.name, to, from, "out", text, { sid: (out && out.id) || "" });
       return json(200, { thread: th });

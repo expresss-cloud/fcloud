@@ -83,3 +83,7 @@ A reply of STOP/UNSUBSCRIBE/CANCEL/END/QUIT puts the number on the do-not-text l
 ### Inbox: earlier messages and new messages
 - **Load earlier messages from Twilio** (30 days / 90 days / 1 year) copies the messages Twilio already holds for that user's numbers (sent and received) into the inbox, in a background job. It can be run again safely: nothing is duplicated. A STOP in the history goes on the do-not-text list. Failed texts are skipped. Needs the Netlify variables for Twilio (`TWILIO_ACCOUNT_SID`, `TWILIO_AUTH_TOKEN`).
 - **New message** texts any US number from one of the user's own Twilio numbers, like a normal messaging app. It refuses numbers on the do-not-text list, counts toward the user's daily limit, and later campaigns skip that person.
+
+### Daily limit (corrected)
+The daily limit (`SMS_DAILY_CAP`, default 200 per user) now counts only texts that were actually sent – nothing is reserved in advance and failed texts never count. The day is the New York calendar day (`SMS_TZ` to change). The text panel shows "Sent today: N of 200".
+A failure caused by the setup (wrong Twilio credentials, permission, rate limit, …) no longer marks the number as "failed"; only number-specific failures (invalid number, unsubscribed, …) do, and those numbers are then skipped for 30 days.

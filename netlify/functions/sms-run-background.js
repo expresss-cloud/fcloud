@@ -5,6 +5,7 @@ const { open } = require("./lib/blobs");
 const { accounts, sendSms } = require("./lib/rc");
 const { twSend } = require("./lib/tw");
 const { addMsg } = require("./lib/inbox");
+const cap = require("./lib/cap");
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const DAY = 86400000;
@@ -25,6 +26,7 @@ async function run(ev) {
   const hk = "hist-" + String(meta0.account).toUpperCase().replace(/[^A-Z0-9]/g, "_");
   let hist = (await st.get(hk, { type: "json" })) || {};
   for (const k of Object.keys(hist)) if (Date.now() - hist[k].d > 90 * DAY) delete hist[k];
+  let usedBase = await cap.used(st, meta0.account), usedRun = 0;
   const live = async () => { const m = await st.get("meta-" + id, { type: "json" }); return m && m.status === "running" && m.seq === seq; };
   const save = async () => { res.beat = Date.now(); await st.setJSON("res-" + id, res); };
 
@@ -51,13 +53,13 @@ async function run(ev) {
     }
     if (rec.s === "sent" && meta0.provider === "twilio") { try { await addMsg(st, meta0.account, r.n, meta0.from, "out", meta0.text, { sid }); } catch (e) {} }   // so the inbox shows what was sent
     res.results[res.pos] = rec; res.pos++;
-    hist[r.n] = { d: Date.now(), ok: rec.s === "sent" }; await st.setJSON(hk, hist);
+    if (rec.s === "sent") { usedRun++; try { await cap.set(st, meta0.account, usedBase + usedRun); } catch (e) {} }          // only real sends use up the daily allowance
+    if (rec.s === "sent" || !cap.SYSTEMIC.test(rec.e)) { hist[r.n] = { d: Date.now(), ok: rec.s === "sent", ...(rec.s === "sent" ? {} : { bad: true }) }; await st.setJSON(hk, hist); }   // a failure caused by the setup (not the number) does not blacklist the number
     res.cf = rec.s === "failed" ? (res.cf || 0) + 1 : 0;
     const nf = res.results.filter(x => x && x.s === "failed").length;
     if (res.cf >= 3 || (res.pos >= 8 && nf * 100 / res.pos >= 25)) {                // too many failures: stop before the account gets flagged
       res.fin = "failed"; res.err = `Stopped automatically: ${nf} of ${res.pos} texts failed${res.cf >= 3 ? " (3 in a row)" : ""}. Last error: ${rec.e}`;
-      const k = "day-" + String(meta0.account).toUpperCase().replace(/[^A-Z0-9]/g, "_") + "-" + new Date(meta0.created).toISOString().slice(0, 10), used = +(await st.get(k, { type: "text" }) || 0);
-      await st.set(k, String(Math.max(0, used - (meta0.recips.length - res.pos)))); await save(); return { statusCode: 200 };
+      await save(); return { statusCode: 200 };
     }
     if (rec.s === "failed" && /credential|login failed|not set|permission|authenticate|not one of/i.test(rec.e)) { res.fin = "failed"; res.err = rec.e; await save(); return { statusCode: 200 }; }
     await save();
